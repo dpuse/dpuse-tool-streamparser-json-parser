@@ -84,6 +84,8 @@ interface WalkerState {
     current: OpenContainer | undefined;
     isRootClosed: boolean;
     isStarted: boolean;
+    isTakingToken: boolean; // A token is with its taker, so an error thrown now is the taker's, not the tokenizer's.
+    lastTokenOffset: number; // Where the last token read starts, which is as near as the tokenizer says to bytes it cannot decode.
 }
 
 // Everything a token taker needs.
@@ -143,7 +145,15 @@ export function createStructureWalker(options: StructureWalkerOptions, handlers:
     const tokenizer = new Tokenizer(options.isJsonLines ? { separator: '\n' } : undefined);
     // The tokenizer turns numbers into JavaScript numbers through this method, so replacing it keeps them as written.
     Object.assign(tokenizer, { parseNumber: (numberText: string): NumberText => ({ numberText }) });
-    const state: WalkerState = { byteCount: 0, byteOffset: 0, current: undefined, isRootClosed: false, isStarted: false };
+    const state: WalkerState = {
+        byteCount: 0,
+        byteOffset: 0,
+        current: undefined,
+        isRootClosed: false,
+        isStarted: false,
+        isTakingToken: false,
+        lastTokenOffset: options.baseOffset
+    };
 
     // The lines of JSON Lines, or a list or object the stream starts inside, have no opening bracket in the stream.
     const startInside = options.startInside ?? (options.isJsonLines ? { firstIndex: 0, kindId: 'list' as const } : undefined);
@@ -159,17 +169,24 @@ export function createStructureWalker(options: StructureWalkerOptions, handlers:
     tokenizer.onToken = ({ offset: tokenOffset, token, value }): void => {
         const offset = options.baseOffset + state.byteOffset + tokenOffset;
         state.isStarted = true;
+        state.lastTokenOffset = offset;
+        state.isTakingToken = true;
         handlers.onTokenStart?.(offset);
         TOKEN_TAKERS[token](walk, value, offset);
+        state.isTakingToken = false;
     };
 
     return {
         byteCount: () => state.byteCount,
         end: (): void => {
             const endOffset = options.baseOffset + state.byteCount;
-            runTokenizer(() => {
-                tokenizer.end();
-            }, options.baseOffset + state.byteOffset);
+            runTokenizer(
+                () => {
+                    tokenizer.end();
+                },
+                options.baseOffset + state.byteOffset,
+                state
+            );
             if (!options.isJsonLines && !state.isStarted) throw constructStructureError('The JSON is empty', options.baseOffset);
             const isOpen = state.current != null && !(options.isJsonLines && state.current.isVirtual);
             if (isOpen) throw constructStructureError('The JSON ends before it is complete', endOffset);
@@ -183,9 +200,13 @@ export function createStructureWalker(options: StructureWalkerOptions, handlers:
                 bytes = bytes.subarray(BYTE_ORDER_MARK.length);
                 state.byteOffset = BYTE_ORDER_MARK.length;
             }
-            runTokenizer(() => {
-                tokenizer.write(bytes);
-            }, options.baseOffset + state.byteOffset);
+            runTokenizer(
+                () => {
+                    tokenizer.write(bytes);
+                },
+                options.baseOffset + state.byteOffset,
+                state
+            );
         }
     };
 }
@@ -220,11 +241,16 @@ function constructStructureError(message: string, offset: number): StructureErro
 
 // The tokenizer reports a character it cannot read with its position in the bytes it was given, in its own wording. It
 // is turned into the walker's own error, so every syntax error says where it is the same way. Any other error, such as a
-// handler stopping the read on purpose, passes through unchanged.
-function runTokenizer(run: () => void, tokenizerBaseOffset: number): void {
+// handler stopping the read on purpose, passes through unchanged. The tokenizer decodes strictly, so text that is not
+// valid UTF-8 makes its decoder throw a 'TypeError'. That is a syntax error too, placed at the last token read, because
+// the decoder does not say which byte it is.
+function runTokenizer(run: () => void, tokenizerBaseOffset: number, state: WalkerState): void {
     try {
         run();
     } catch (error) {
+        const isTakerError = state.isTakingToken;
+        state.isTakingToken = false;
+        if (!isTakerError && error instanceof TypeError) throw constructStructureError('Text that is not valid UTF-8 follows', state.lastTokenOffset);
         if (!(error instanceof TokenizerError)) throw error;
         const match = /^Unexpected "(.*)" at chunk position "\d+" \(absolute position "(\d+)"\)/su.exec(error.message);
         if (match?.[2] == null) throw constructStructureError('The JSON ends before it is complete', tokenizerBaseOffset);

@@ -392,12 +392,66 @@ describe('Tool', () => {
             await expect(readParse(encode(NESTED_JSON), { structurePath: ['missing'] })).rejects.toThrow("Nothing found at 'missing'.");
         });
 
-        it('fails on JSON that is not valid, naming the line and column', async () => {
-            await expect(readParse(encode('[\n{"a":1},]'), {}, 3)).rejects.toThrow("Unexpected ']' on line 2, column 9.");
+        it('stops at JSON that is not valid, reports it with its line and column, and keeps the rows before it', async () => {
+            const { chunks, summary } = await readParse(encode('[\n{"a":1},]'), {}, 3);
+
+            expect(chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['1']]);
+            expect(summary).toMatchObject({ isComplete: false, issueCount: 1, recordCount: 2 });
+            expect(summary.issues).toEqual([
+                expect.objectContaining({ columnNumber: 9, id: 'JSON_INVALID', lineNumber: 2, message: "Unexpected ']' on line 2, column 9.", severityId: 'error' })
+            ]);
         });
 
-        it('fails on a line of JSON Lines that is not valid', async () => {
-            await expect(readParse(encode('{"a":1}\n{"a":}\n'), { dataFormatId: 'jsonl' })).rejects.toThrow("Unexpected '}' on line 2, column 6.");
+        it('reports a syntax error before the list is found, rather than saying the list is missing', async () => {
+            const { summary } = await readParse(encode('{"meta":}'), { structurePath: ['orders'] });
+
+            expect(summary).toMatchObject({ isComplete: false, issueCount: 1, recordCount: 0 });
+        });
+
+        it('skips a line of JSON Lines that is not valid, reports it, and reads the lines after it', async () => {
+            const { chunks, summary } = await readParse(encode('{"a":1}\n{"a":}\n{"a":3}\n'), { dataFormatId: 'jsonl' });
+
+            expect(chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['1'], ['3']]);
+            expect(summary).toMatchObject({ isComplete: true, issueCount: 1, lineCount: 3, recordCount: 3 });
+            expect(summary.issues).toEqual([
+                expect.objectContaining({ columnNumber: 6, id: 'JSON_INVALID', lineNumber: 2, message: "Unexpected '}' on line 2, column 6.", recordNumber: 2 })
+            ]);
+        });
+
+        it('reads JSON Lines the same however the stream is cut, with a last line that has no line feed', async () => {
+            const text = '{"a":1}\n\n{"a":"two"}\r\n{"a":}\n{"a":4}';
+            const whole = await readParse(encode(text), { dataFormatId: 'jsonl' });
+            const pieces = await readParse(encode(text), { dataFormatId: 'jsonl' }, 3);
+
+            expect(whole.chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['1'], ['two'], ['4']]);
+            expect(pieces.chunks.flatMap((chunk) => chunk.records)).toEqual(whole.chunks.flatMap((chunk) => chunk.records));
+            expect(pieces.summary.issues).toEqual(whole.summary.issues);
+            expect(whole.summary.issues).toEqual([expect.objectContaining({ lineNumber: 4 })]);
+        });
+
+        it('counts every line it skips and keeps the first 100 issues', async () => {
+            const badLines = '{"a":}\n'.repeat(130);
+
+            const { summary } = await readParse(encode(`{"a":1}\n${badLines}{"a":2}\n`), { dataFormatId: 'jsonl' });
+
+            expect(summary).toMatchObject({ issueCount: 130, recordCount: 3 });
+            expect(summary.issues).toHaveLength(100);
+        });
+
+        it('reports text that is not valid UTF-8 as an issue, never replacing it: a document stops there and a line is skipped', async () => {
+            const invalidValue = [...encode('{"a":"caf'), 0xe9, ...encode('"}')]; // 'é' in Windows-1252, which is not UTF-8.
+            const document = new Uint8Array([...encode('[{"a":"ok"},\n'), ...invalidValue, ...encode(',{"a":"more"}]')]);
+            const lines = new Uint8Array([...encode('{"a":"ok"}\n'), ...invalidValue, ...encode('\n{"a":"more"}\n')]);
+
+            const documentRead = await readParse(document, {});
+            const linesRead = await readParse(lines, { dataFormatId: 'jsonl' });
+
+            expect(documentRead.chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['ok']]);
+            expect(documentRead.summary).toMatchObject({ isComplete: false, issueCount: 1, replacementCharacterCount: 0 });
+            expect(documentRead.summary.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 2 })]);
+            expect(linesRead.chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['ok'], ['more']]);
+            expect(linesRead.summary).toMatchObject({ isComplete: true, issueCount: 1, replacementCharacterCount: 0 });
+            expect(linesRead.summary.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 2, recordNumber: 2 })]);
         });
 
         it('stops when the signal is aborted', async () => {

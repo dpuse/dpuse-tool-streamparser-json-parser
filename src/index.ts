@@ -1,6 +1,6 @@
 // ── DPUse Framework
-import { resolveDecoderId } from '@dpuse/dpuse-shared';
 import type { BuildStructureIndexOptions, DataFormatId, ListStructureEntriesOptions, ListStructureEntriesResult, ParsedRecord } from '@dpuse/dpuse-shared';
+import { constructIssueCollector, resolveDecoderId } from '@dpuse/dpuse-shared';
 import type { ParsedRecordsChunk, ParsePreviewOptions, ParsePreviewResult, ParseStreamOptions, ParseStreamSummary, SampleIssue } from '@dpuse/dpuse-shared';
 import type { StructuredParserInterface, StructureEntry, StructureIndex, StructureLocator, StructureNode, StructurePath } from '@dpuse/dpuse-shared';
 
@@ -33,6 +33,23 @@ interface RowState {
     nonUniformRecordCount: number;
     recordCount: number;
     shape: TableShape | undefined;
+}
+
+// A read of a stream's items as rows. A JSON document is read through one walker. JSON Lines is read a line at a time,
+// as its preview is, so a line that cannot be read is skipped and the lines after it are still read.
+interface RowReading {
+    byteCount: () => number;
+    end: () => void; // The stream has ended, so what is still open is settled.
+    isComplete: () => boolean; // False when the read stopped early, at the limit, the stop signal or a syntax error.
+    isReading: () => boolean;
+    write: (slice: Uint8Array) => void;
+}
+
+// What both kinds of read need.
+interface RowReadingInput {
+    addIssue: (issue: SampleIssue) => void;
+    isLimitReached: (endOffset: number) => boolean; // The byte limit has been passed, or the stop signal has fired.
+    rowState: RowState;
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -221,24 +238,20 @@ export class Tool implements StructuredParserInterface {
      * Parse stream. Reads the list at 'structurePath', or at the top of the item when it is not given, as rows: a header
      * of column names, then one row per item. The columns are those found in the first chunk of items. A later item with
      * a field outside them keeps its other fields and counts as not uniform. Stops between items at 'byteLimit' or when
-     * 'stopSignal' fires. Fails on a syntax error, naming its line and column. The caller owns the stream and its fetch.
+     * 'stopSignal' fires. A syntax error, which text that is not valid UTF-8 is too, is reported as an issue in the
+     * summary, not thrown. A JSON document cannot be
+     * read past one, so the read stops there, keeps the rows before it and is not complete. In JSON Lines only the
+     * line is skipped. The caller owns the stream and its fetch.
      */
     async *parseStream(stream: ReadableStream<Uint8Array>, options: ParseStreamOptions): AsyncGenerator<ParsedRecordsChunk, ParseStreamSummary, undefined> {
         options.abortSignal.throwIfAborted();
         if (!isUtf8(options.encodingId)) throw new Error(ENCODING_MESSAGE);
         const recordsPerChunk = Math.max(1, Math.floor(options.chunkSize ?? DEFAULT_RECORD_BUFFER_SIZE));
         const rowState: RowState = { isHeaderSent: false, itemFields: [], nonUniformRecordCount: 0, recordCount: 0, shape: undefined };
-        const progress = { isStopped: false };
-        const itemReader = createItemReader(options.structurePath ?? [], (item, endOffset) => {
-            rowState.itemFields.push(flattenItem(item));
-            const isLimitReached = options.byteLimit != null && endOffset >= options.byteLimit;
-            if (!isLimitReached && options.stopSignal?.aborted !== true) return;
-            progress.isStopped = true;
-            throw STOP_READING;
-        });
-        const isReading = (): boolean => !progress.isStopped && !itemReader.isTargetClosed();
-        const walker = createStructureWalker(constructWalkerOptions(options.dataFormatId), itemReader.handlers);
-        const tracker = createPositionTracker(true);
+        const { addIssue, summariseIssues } = constructIssueCollector();
+        const isLimitReached = (endOffset: number): boolean => (options.byteLimit != null && endOffset >= options.byteLimit) || options.stopSignal?.aborted === true;
+        const readingInput: RowReadingInput = { addIssue, isLimitReached, rowState };
+        const reading = options.dataFormatId === 'jsonl' ? createLineReading(readingInput) : createDocumentReading(readingInput, options.structurePath ?? []);
         const reader = stream.getReader();
         const cancelRead = (): void => {
             void cancelReader(reader, options.abortSignal.reason);
@@ -248,31 +261,28 @@ export class Tool implements StructuredParserInterface {
         let lineCount = 0;
         try {
             let result = await reader.read();
-            while (!result.done && isReading()) {
+            while (!result.done && reading.isReading()) {
                 lineCount += countLineFeeds(result.value);
-                for (let sliceStart = 0; sliceStart < result.value.length && isReading(); sliceStart += MAX_SLICE_BYTE_COUNT) {
+                for (let sliceStart = 0; sliceStart < result.value.length && reading.isReading(); sliceStart += MAX_SLICE_BYTE_COUNT) {
                     options.abortSignal.throwIfAborted();
-                    writeSlice(walker, tracker, result.value.subarray(sliceStart, sliceStart + MAX_SLICE_BYTE_COUNT));
+                    reading.write(result.value.subarray(sliceStart, sliceStart + MAX_SLICE_BYTE_COUNT));
                     yield* takeRows(rowState, recordsPerChunk, false);
                 }
-                if (isReading()) result = await reader.read();
+                if (reading.isReading()) result = await reader.read();
             }
             options.abortSignal.throwIfAborted();
-            if (isReading()) {
-                runWalker(() => {
-                    walker.end();
-                }, tracker);
-            }
-            if (!itemReader.isTargetFound()) throw new Error(`Nothing found at ${describePath(options.structurePath ?? [])}.`);
+            if (reading.isReading()) reading.end();
             yield* takeRows(rowState, recordsPerChunk, true);
             return {
-                byteCount: walker.byteCount(),
+                byteCount: reading.byteCount(),
                 commentLineCount: 0,
                 emptyLineCount: 0,
-                isComplete: !progress.isStopped,
+                isComplete: reading.isComplete(),
+                ...summariseIssues(),
                 lineCount,
                 nonUniformRecordCount: rowState.nonUniformRecordCount,
-                recordCount: rowState.recordCount
+                recordCount: rowState.recordCount,
+                replacementCharacterCount: 0 // Text that is not valid UTF-8 is never replaced: it is a syntax error, reported as an issue.
             };
         } finally {
             options.abortSignal.removeEventListener('abort', cancelRead);
@@ -363,23 +373,96 @@ async function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>, rea
     }
 }
 
-function writeSlice(walker: StructureWalker, tracker: PositionTracker, slice: Uint8Array): void {
-    tracker.take(slice, walker.byteCount());
-    runWalker(() => {
-        walker.write(slice);
-    }, tracker);
+// Reads a JSON document's items as rows through one walker. A syntax error ends the read, because the rest of a document
+// cannot be made sense of after one. It is reported as an issue with its line and column, and the rows before it are
+// kept. A list that was never found is a failure, unless a syntax error is why.
+function createDocumentReading({ addIssue, isLimitReached, rowState }: RowReadingInput, structurePath: StructurePath): RowReading {
+    let hasSyntaxError = false;
+    let isStopped = false;
+    const itemReader = createItemReader(structurePath, (item, endOffset) => {
+        rowState.itemFields.push(flattenItem(item));
+        if (!isLimitReached(endOffset)) return;
+        isStopped = true;
+        throw STOP_READING;
+    });
+    const walker = createStructureWalker(constructWalkerOptions('json'), itemReader.handlers);
+    const tracker = createPositionTracker(true);
+    // A stop ends the step quietly, because the handler that stopped it has already recorded why.
+    const runWalker = (run: () => void): void => {
+        try {
+            run();
+        } catch (error) {
+            if (error === STOP_READING) return;
+            if (!isStructureError(error)) throw error;
+            addIssue(constructSyntaxIssue(error, tracker));
+            hasSyntaxError = true;
+            isStopped = true;
+        }
+    };
+    return {
+        byteCount: () => walker.byteCount(),
+        end: (): void => {
+            runWalker(() => {
+                walker.end();
+            });
+            if (!hasSyntaxError && !itemReader.isTargetFound()) throw new Error(`Nothing found at ${describePath(structurePath)}.`);
+        },
+        isComplete: () => !isStopped,
+        isReading: () => !isStopped && !itemReader.isTargetClosed(),
+        write: (slice): void => {
+            tracker.take(slice, walker.byteCount());
+            runWalker(() => {
+                walker.write(slice);
+            });
+        }
+    };
 }
 
-// Runs a step of a row parse. A syntax error fails the parse with its line and column. A stop ends the step quietly,
-// because the handler that stopped it has already recorded why.
-function runWalker(run: () => void, tracker: PositionTracker): void {
-    try {
-        run();
-    } catch (error) {
-        if (error === STOP_READING) return;
-        if (!isStructureError(error)) throw error;
-        throw new Error(describeSyntaxError(error, tracker), { cause: error });
-    }
+// Reads JSON Lines a line at a time, each on its own, as 'parseLines' reads a preview, so a stream and its preview skip
+// and report the same lines. The part of a line that ends in a later slice is kept until its end arrives.
+function createLineReading({ addIssue, isLimitReached, rowState }: RowReadingInput): RowReading {
+    let byteCount = 0;
+    let isStopped = false;
+    let lineNumber = 0;
+    let lineStart: Uint8Array | undefined;
+    const takeLine = (line: Uint8Array, endOffset: number): void => {
+        lineNumber++;
+        if (!isBlankLine(line)) {
+            const error = readLine(line, rowState.itemFields);
+            if (error != null) addIssue(constructLineIssue(error, line, lineNumber));
+        }
+        if (isLimitReached(endOffset)) isStopped = true;
+    };
+    return {
+        byteCount: () => byteCount,
+        end: (): void => {
+            if (lineStart != null) takeLine(lineStart, byteCount);
+            lineStart = undefined;
+        },
+        isComplete: () => !isStopped,
+        isReading: () => !isStopped,
+        write: (slice): void => {
+            const sliceStartOffset = byteCount;
+            byteCount += slice.length;
+            let offset = 0;
+            for (let index = slice.indexOf(LINE_FEED_BYTE); index !== -1 && !isStopped; index = slice.indexOf(LINE_FEED_BYTE, offset)) {
+                const lineEnd = slice.subarray(offset, index);
+                takeLine(lineStart == null ? lineEnd : concatenateBytes(lineStart, lineEnd), sliceStartOffset + index + 1);
+                lineStart = undefined;
+                offset = index + 1;
+            }
+            if (isStopped || offset === slice.length) return;
+            // A copy, because the slice is a view of a piece of the stream that is let go.
+            lineStart = lineStart == null ? slice.slice(offset) : concatenateBytes(lineStart, slice.subarray(offset));
+        }
+    };
+}
+
+function concatenateBytes(first: Uint8Array, second: Uint8Array): Uint8Array {
+    const bytes = new Uint8Array(first.length + second.length);
+    bytes.set(first);
+    bytes.set(second, first.length);
+    return bytes;
 }
 
 //#region: Preview helpers.
@@ -410,22 +493,30 @@ function parseLines(bytes: Uint8Array, isComplete: boolean, items: Map<string, J
     const lines = splitLines(bytes);
     for (const [lineIndex, line] of lines.entries()) {
         if (isBlankLine(line)) continue;
-        const lineItems: JsonValue[] = [];
-        const itemReader = createItemReader([], (item) => {
-            lineItems.push(item);
-        });
-        const walker = createStructureWalker(constructWalkerOptions('json'), itemReader.handlers);
-        try {
-            walker.write(line);
-            walker.end();
-            for (const item of lineItems) items.push(flattenItem(item));
-        } catch (error) {
-            if (!isStructureError(error)) throw error;
-            const isCutOff = !isComplete && lineIndex === lines.length - 1;
-            if (!isCutOff) issues.push(constructLineIssue(error, line, lineIndex + 1));
-        }
+        const error = readLine(line, items);
+        const isCutOff = !isComplete && lineIndex === lines.length - 1;
+        if (error != null && !isCutOff) issues.push(constructLineIssue(error, line, lineIndex + 1));
     }
     return issues;
+}
+
+// Reads one line of JSON Lines on its own and adds its items. A line that cannot be read adds none, and its syntax error
+// is returned, not thrown, so the caller reads on.
+function readLine(line: Uint8Array, items: Map<string, JsonValue>[]): StructureError | undefined {
+    const lineItems: JsonValue[] = [];
+    const itemReader = createItemReader([], (item) => {
+        lineItems.push(item);
+    });
+    const walker = createStructureWalker(constructWalkerOptions('json'), itemReader.handlers);
+    try {
+        walker.write(line);
+        walker.end();
+    } catch (error) {
+        if (!isStructureError(error)) throw error;
+        return error;
+    }
+    for (const item of lineItems) items.push(flattenItem(item));
+    return undefined;
 }
 
 // The bytes of each line, split at each line feed. A line feed is one byte in UTF-8 and never part of another character.
