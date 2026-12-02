@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.14.0",
-    "generatedAt": "2026-12-02T12:43:58.355Z",
+    "generatedAt": "2026-12-02T13:29:51.383Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,7 +21,7 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 7457,
+      "uncompressed": 7459,
       "gzip": 322,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
@@ -30,8 +30,8 @@
       "kind": "asset",
       "name": "dist/dpuse-tool-streamparser-json-parser.es.js",
       "type": "script",
-      "uncompressed": 71295,
-      "gzip": 16251,
+      "uncompressed": 71320,
+      "gzip": 16261,
       "brotli": 0
     },
     {
@@ -47,7 +47,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 23013,
-      "gzip": 4257,
+      "gzip": 4258,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -78,7 +78,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 13639,
-      "gzip": 3048,
+      "gzip": 3049,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -179,15 +179,15 @@
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 22041
+      "uncompressed": 22066
     },
     {
       "kind": "chunk",
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 11407,
-      "gzip": 3553,
+      "uncompressed": 11430,
+      "gzip": 3561,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -238,7 +238,7 @@
       "type": "script",
       "format": "esm",
       "uncompressed": 1059,
-      "gzip": 486,
+      "gzip": 487,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     }

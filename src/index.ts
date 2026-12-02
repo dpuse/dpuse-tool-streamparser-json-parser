@@ -619,13 +619,14 @@ function constructSyntaxIssue(error: StructureError, tracker: PositionTracker): 
     return { ...constructIssue('JSON_INVALID', describeSyntaxError(error, tracker), excerpt), columnNumber, lineNumber };
 }
 
-// A line of JSON Lines that cannot be read. The line is its record, so both numbers are the line's.
+// A line of JSON Lines that cannot be read. The line is its record, so both numbers are the line's. A warning, because
+// the lines after it are still read. A syntax error in a JSON document stays an error, because nothing after it is.
 function constructLineIssue(error: StructureError, bytes: Uint8Array, lineNumber: number): SampleIssue {
     const tracker = createPositionTracker(true);
     tracker.take(bytes, 0);
     const { columnNumber, excerpt } = tracker.locate(error.offset);
     const message = columnNumber == null ? `${error.message.replace(/\.$/u, '')} on line ${String(lineNumber)}.` : describeLineError(error, lineNumber, columnNumber);
-    return { ...constructIssue('JSON_INVALID', message, excerpt), columnNumber, lineNumber, recordNumber: lineNumber };
+    return { ...constructIssue('JSON_INVALID', message, excerpt), columnNumber, lineNumber, recordNumber: lineNumber, severityId: 'warning' };
 }
 
 function describeLineError(error: StructureError, lineNumber: number, columnNumber: number): string {

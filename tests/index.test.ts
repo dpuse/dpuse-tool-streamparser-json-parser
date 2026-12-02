@@ -414,7 +414,14 @@ describe('Tool', () => {
             expect(chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['1'], ['3']]);
             expect(summary).toMatchObject({ isComplete: true, issueCount: 1, lineCount: 3, recordCount: 3 });
             expect(summary.issues).toEqual([
-                expect.objectContaining({ columnNumber: 6, id: 'JSON_INVALID', lineNumber: 2, message: "Unexpected '}' on line 2, column 6.", recordNumber: 2 })
+                expect.objectContaining({
+                    columnNumber: 6,
+                    id: 'JSON_INVALID',
+                    lineNumber: 2,
+                    message: "Unexpected '}' on line 2, column 6.",
+                    recordNumber: 2,
+                    severityId: 'warning'
+                })
             ]);
         });
 
