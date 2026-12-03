@@ -118,17 +118,17 @@ describe('Tool', () => {
         });
 
         it.each([
-            ['a closing bracket that does not match', '{"a":[1}', "Unexpected '}' on line 1, column 8.", '{"a":[1}'],
-            ['a missing comma', '[1 2]', "Expected ',' on line 1, column 4.", '[1 2]'],
-            ['content after the end', '{"a":1} 2', 'Unexpected content after the end of the JSON on line 1, column 9.', '{"a":1} 2'],
-            ['JSON cut short', '{"a":[1', 'The JSON ends before it is complete on line 1, column 8.', '{"a":[1'],
-            ['an empty item', '', 'The JSON is empty on line 1, column 1.', ''],
-            ['a character the tokenizer cannot read', '[1,\n x]', "Unexpected 'x' on line 2, column 2.", ' x]']
-        ])('reports %s with its line, column and the text around it, keeping what was read before it', async (_label, text, message, excerpt) => {
+            ['a closing bracket that does not match', '{"a":[1}', "Unexpected '}'.", 1, 8, '{"a":[1}'],
+            ['a missing comma', '[1 2]', "Expected ','.", 1, 4, '[1 2]'],
+            ['content after the end', '{"a":1} 2', 'Unexpected content after the end of the JSON.', 1, 9, '{"a":1} 2'],
+            ['JSON cut short', '{"a":[1', 'The JSON ends before it is complete.', 1, 8, '{"a":[1'],
+            ['an empty item', '', 'The JSON is empty.', 1, 1, ''],
+            ['a character the tokenizer cannot read', '[1,\n x]', "Unexpected 'x'.", 2, 2, ' x]']
+        ])('reports %s with its line, column and the text around it, keeping what was read before it', async (_label, text, message, lineNumber, columnNumber, excerpt) => {
             const index = await buildIndex(encode(text), {});
 
             expect(index.isComplete).toBe(false);
-            expect(index.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', message, severityId: 'error', value: excerpt })]);
+            expect(index.issues).toEqual([expect.objectContaining({ columnNumber, id: 'JSON_INVALID', lineNumber, message, severityId: 'error', value: excerpt })]);
         });
 
         // A preview stops part way, so lists and objects still open there are kept with what was read of them.
@@ -304,7 +304,7 @@ describe('Tool', () => {
             const result = await listEntries(encode('[1,2,}'), { path: [] });
 
             expect(result.entries.map((entry) => entry.key)).toEqual([0, 1]);
-            expect(result.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 1, message: "Unexpected '}' on line 1, column 6." })]);
+            expect(result.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 1, message: "Unexpected '}'." })]);
         });
     });
 
@@ -398,7 +398,7 @@ describe('Tool', () => {
             expect(chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['1']]);
             expect(summary).toMatchObject({ isComplete: false, issueCount: 1, recordCount: 2 });
             expect(summary.issues).toEqual([
-                expect.objectContaining({ columnNumber: 9, id: 'JSON_INVALID', lineNumber: 2, message: "Unexpected ']' on line 2, column 9.", severityId: 'error' })
+                expect.objectContaining({ columnNumber: 9, id: 'JSON_INVALID', lineNumber: 2, message: "Unexpected ']'.", severityId: 'error' })
             ]);
         });
 
@@ -418,8 +418,7 @@ describe('Tool', () => {
                     columnNumber: 6,
                     id: 'JSON_INVALID',
                     lineNumber: 2,
-                    message: "Unexpected '}' on line 2, column 6.",
-                    recordNumber: 2,
+                    message: "Unexpected '}'.",
                     severityId: 'warning'
                 })
             ]);
@@ -458,7 +457,7 @@ describe('Tool', () => {
             expect(documentRead.summary.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 2 })]);
             expect(linesRead.chunks.flatMap((chunk) => chunk.records)).toEqual([['a'], ['ok'], ['more']]);
             expect(linesRead.summary).toMatchObject({ isComplete: true, issueCount: 1, replacementCharacterCount: 0 });
-            expect(linesRead.summary.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 2, recordNumber: 2 })]);
+            expect(linesRead.summary.issues).toEqual([expect.objectContaining({ id: 'JSON_INVALID', lineNumber: 2 })]);
         });
 
         it('stops when the signal is aborted', async () => {
@@ -500,7 +499,7 @@ describe('Tool', () => {
                     columnNumber: 6,
                     id: 'JSON_INVALID',
                     lineNumber: 3,
-                    message: "Expected ':' on line 3, column 6.",
+                    message: "Expected ':'.",
                     severityId: 'error',
                     value: '{"a" 2}]'
                 })
@@ -511,7 +510,7 @@ describe('Tool', () => {
             const result = await parsePreview('{"a":1}\n{"a":}\n{"a":3}\n', { dataFormatId: 'jsonl' });
 
             expect(result.parsedRecords).toEqual([['a'], ['1'], ['3']]);
-            expect(result.issues).toEqual([expect.objectContaining({ columnNumber: 6, id: 'JSON_INVALID', lineNumber: 2, recordNumber: 2 })]);
+            expect(result.issues).toEqual([expect.objectContaining({ columnNumber: 6, id: 'JSON_INVALID', lineNumber: 2 })]);
         });
 
         it('does not report the last line of JSON Lines cut short', async () => {

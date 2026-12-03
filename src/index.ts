@@ -607,32 +607,27 @@ function describePath(path: StructurePath): string {
 
 //#region: Issue helpers.
 
-function describeSyntaxError(error: StructureError, tracker: PositionTracker): string {
-    const { columnNumber, lineNumber } = tracker.locate(error.offset);
+// The message leaves out the line and column, because the issue carries them and the app shows them beside it. Only a
+// position the tracker cannot place on a line goes into the message, as a byte offset, so the issue still says where.
+function describeSyntaxError(error: StructureError, lineNumber: number | undefined): string {
     const message = error.message.replace(/\.$/u, '');
-    if (lineNumber == null) return `${message} at byte ${String(error.offset)}.`;
-    return columnNumber == null ? `${message} on line ${String(lineNumber)}.` : `${message} on line ${String(lineNumber)}, column ${String(columnNumber)}.`;
+    return lineNumber == null ? `${message} at byte ${String(error.offset)}.` : `${message}.`;
 }
 
 function constructSyntaxIssue(error: StructureError, tracker: PositionTracker): SampleIssue {
     const { columnNumber, excerpt, lineNumber } = tracker.locate(error.offset);
-    return { ...constructIssue('JSON_INVALID', describeSyntaxError(error, tracker), excerpt), columnNumber, lineNumber };
+    return { ...constructIssue('JSON_INVALID', describeSyntaxError(error, lineNumber), excerpt), columnNumber, lineNumber };
 }
 
-// A line of JSON Lines that cannot be read. The line is its record, so both numbers are the line's. A warning, because
-// the lines after it are still read. A syntax error in a JSON document stays an error, because nothing after it is.
+// A line of JSON Lines that cannot be read. A warning, because the lines after it are still read. A syntax error in a
+// JSON document stays an error, because nothing after it is.
 function constructLineIssue(error: StructureError, bytes: Uint8Array, lineNumber: number): SampleIssue {
     const tracker = createPositionTracker(true);
     tracker.take(bytes, 0);
     const { columnNumber, excerpt } = tracker.locate(error.offset);
-    const message = columnNumber == null ? `${error.message.replace(/\.$/u, '')} on line ${String(lineNumber)}.` : describeLineError(error, lineNumber, columnNumber);
-    return { ...constructIssue('JSON_INVALID', message, excerpt), columnNumber, lineNumber, recordNumber: lineNumber, severityId: 'warning' };
-}
-
-function describeLineError(error: StructureError, lineNumber: number, columnNumber: number): string {
-    return `${error.message.replace(/\.$/u, '')} on line ${String(lineNumber)}, column ${String(columnNumber)}.`;
+    return { ...constructIssue('JSON_INVALID', describeSyntaxError(error, lineNumber), excerpt), columnNumber, lineNumber, severityId: 'warning' };
 }
 
 function constructIssue(id: string, message: string, value: string | undefined): SampleIssue {
-    return { columnNumber: undefined, endLineNumber: undefined, fieldNumber: undefined, id, lineNumber: undefined, message, recordNumber: undefined, severityId: 'error', value };
+    return { columnNumber: undefined, endLineNumber: undefined, fieldNumber: undefined, id, lineNumber: undefined, message, severityId: 'error', value };
 }

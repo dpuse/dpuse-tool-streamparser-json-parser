@@ -1,5 +1,5 @@
 {
-  "version": "1.0.10",
+  "version": "1.0.11",
   "name": "@dpuse/dpuse-tool-streamparser-json-parser",
   "dependencies": {
     "@dpuse/dpuse-development": {
@@ -125,7 +125,7 @@
           }
         },
         "@dpuse/dpuse-shared": {
-          "version": "1.0.262"
+          "version": "1.0.264"
         },
         "npm-check-updates": {
           "version": "23.1.1",
@@ -201,8 +201,8 @@
       }
     },
     "@dpuse/dpuse-shared": {
-      "version": "1.0.262",
-      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.262.tgz",
+      "version": "1.0.264",
+      "resolved": "https://registry.npmjs.org/@dpuse/dpuse-shared/-/dpuse-shared-1.0.264.tgz",
       "overridden": false,
       "dependencies": {
         "file-type": {
@@ -1749,8 +1749,8 @@
       }
     },
     "prettier": {
-      "version": "3.10.1",
-      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.1.tgz",
+      "version": "3.10.2",
+      "resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.2.tgz",
       "overridden": false
     },
     "sonda": {
