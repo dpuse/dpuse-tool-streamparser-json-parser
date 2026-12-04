@@ -1,10 +1,4 @@
 {
-    "advisories": [
-        {
-            "id": "GHSA-37g9-w4hg-h9qr",
-            "reason": "'ws', pinned by 'miniflare' in 'wrangler', which is used here only to upload the build to Cloudflare and opens no WebSocket",
-            "reviewBy": "2026-12-31"
-        }
-    ],
+    "advisories": [],
     "shippedAdvisories": []
 }
