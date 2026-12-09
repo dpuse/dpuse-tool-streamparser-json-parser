@@ -1,4 +1,5 @@
 # Default '.gitignore' configuration for DPUse projects.
+.cloudflare
 .dev.vars
 .env*
 .eslintcache
