@@ -28,13 +28,13 @@
         "!dist/**/*.map"
     ],
     "engines": {
-        "node": ">=24",
+        "node": ">=26",
         "npm": ">=12"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": ">=24",
+            "version": ">=26",
             "onFail": "error"
         },
         "packageManager": {
