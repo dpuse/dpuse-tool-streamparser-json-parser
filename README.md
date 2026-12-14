@@ -66,14 +66,18 @@ Every release is listed on the [Releases](https://github.com/dpuse/dpuse-tool-st
 
 License data is updated each time `npm run document` is run, using [CycloneDX](https://github.com/CycloneDX/cyclonedx-node-npm). The following table lists every package whose code, styles or assets are included in this project's build, as recorded by the build itself. Modules loaded at run time are not included; each documents its own. These dependencies have been checked and confirmed to use MIT, all of which allow commercial use. All are used as published. Where the build has to adjust a dependency so it can be bundled, the adjustment only affects how its files are located and loaded, never what the code does. Developers cloning this repository should independently verify development dependencies.
 
-| Dependency                                                            | Version | License(s) | Document                                                            |
-| :-------------------------------------------------------------------- | :-----: | :--------- | :------------------------------------------------------------------ |
-| [@streamparser/json](https://github.com/juanjoDiaz/streamparser-json) | 0.0.26  | MIT        | [LICENSE](licenses/downloads/@streamparser/json@0.0.26-LICENSE.txt) |
+| Dependency                                                            | Version | License(s) | Document                                                              |
+| :-------------------------------------------------------------------- | :-----: | :--------- | :-------------------------------------------------------------------- |
+| [@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)          | 1.0.275 | MIT        | [LICENSE](licenses/downloads/@dpuse/dpuse-shared@1.0.275-LICENSE.txt) |
+| [@streamparser/json](https://github.com/juanjoDiaz/streamparser-json) | 0.0.26  | MIT        | [LICENSE](licenses/downloads/@streamparser/json@0.0.26-LICENSE.txt)   |
+| [valibot](https://github.com/open-circle/valibot)                     |  1.6.0  | MIT        | [LICENSE](licenses/downloads/valibot@1.6.0-LICENSE.txt)               |
 
 ### Dependency Tree
 
 The dependency tree below shows how each package in the table above is reached — direct and transitive — along with its installed version, release date, and update status. A package that does not ship itself, such as one whose parts are bundled separately, is left out and what ships beneath it is shown in its place. Packages flagged ❗ have a newer version available; ⚠️ indicates a package that hasn't been updated in the last 6 months or longer. Neither flag necessarily indicates a problem: we let new releases stabilise before upgrading, and some packages are mature and stable (have limited or no dependencies), so they require no active development.
 
+- **[@dpuse/dpuse-shared](https://github.com/dpuse/dpuse-shared)** 1.0.275 — this month: 2026-12-14
+    - **[valibot](https://github.com/open-circle/valibot)** 1.6.0 — this month: 2026-12-04
 - **[@streamparser/json](https://github.com/juanjoDiaz/streamparser-json)** 0.0.26 — 3 mths ago: 2026-08-21
 
 <!-- DEPENDENCY_LICENSES_END -->
@@ -88,8 +92,8 @@ _Note: Sonda's Vite reports currently exclude CSS files, since Vite does not gen
 
 | Chunk/Module/File                                                           | Composition                                                                                    |
 | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| **dist/dpuse-tool-streamparser-json-parser.es.js**                          | 69.3&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;15.8&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
-| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js       | `██████░░░░░░░░░░░░░░`&nbsp;32.4%&nbsp;·&nbsp;22.5&nbsp;kB                                     |
+| **dist/dpuse-tool-streamparser-json-parser.es.js**                          | 69.4&nbsp;kB&nbsp;·&nbsp;gzip&nbsp;15.9&nbsp;kB&nbsp;·&nbsp;100.0%&nbsp;of&nbsp;the&nbsp;build |
+| &nbsp;&nbsp;&nbsp;&nbsp;@dpuse/dpuse-shared → dist/dpuse-shared.es.js       | `██████░░░░░░░░░░░░░░`&nbsp;32.5%&nbsp;·&nbsp;22.5&nbsp;kB                                     |
 | &nbsp;&nbsp;&nbsp;&nbsp;@streamparser/json → dist/mjs/tokenizer.js + 5 more | `██████░░░░░░░░░░░░░░`&nbsp;29.7%&nbsp;·&nbsp;20.6&nbsp;kB                                     |
 | &nbsp;&nbsp;&nbsp;&nbsp;src → index.ts + 3 more                             | `█████░░░░░░░░░░░░░░░`&nbsp;27.3%&nbsp;·&nbsp;18.9&nbsp;kB                                     |
 | &nbsp;&nbsp;&nbsp;&nbsp;(bundler output, whitespace & JSON)                 | `██░░░░░░░░░░░░░░░░░░`&nbsp;10.5%&nbsp;·&nbsp;7.3&nbsp;kB                                      |
