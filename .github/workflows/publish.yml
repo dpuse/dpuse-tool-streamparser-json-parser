@@ -99,3 +99,4 @@ jobs:
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PUBLISH_TOKEN }}
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+                  DPUSE_RELEASE_SECRET: ${{ secrets.DPUSE_RELEASE_SECRET }}
