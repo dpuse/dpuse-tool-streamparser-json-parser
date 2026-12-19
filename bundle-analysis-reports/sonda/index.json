@@ -1,7 +1,7 @@
 {
   "metadata": {
     "version": "0.14.0",
-    "generatedAt": "2026-12-14T16:47:26.304Z",
+    "generatedAt": "2026-12-19T16:50:10.668Z",
     "integration": "vite",
     "sources": false,
     "gzip": true,
@@ -21,8 +21,8 @@
       "name": "[unassigned]",
       "type": "other",
       "format": "other",
-      "uncompressed": 7458,
-      "gzip": 323,
+      "uncompressed": 7403,
+      "gzip": 310,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -30,8 +30,8 @@
       "kind": "asset",
       "name": "dist/dpuse-tool-streamparser-json-parser.es.js",
       "type": "script",
-      "uncompressed": 71021,
-      "gzip": 16234,
+      "uncompressed": 70643,
+      "gzip": 16161,
       "brotli": 0
     },
     {
@@ -39,15 +39,15 @@
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 77017
+      "uncompressed": 79754
     },
     {
       "kind": "chunk",
       "name": "node_modules/@dpuse/dpuse-shared/dist/dpuse-shared.es.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 23081,
-      "gzip": 4285,
+      "uncompressed": 22860,
+      "gzip": 4270,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -77,8 +77,8 @@
       "name": "node_modules/@streamparser/json/dist/mjs/tokenizer.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 13639,
-      "gzip": 3049,
+      "uncompressed": 13635,
+      "gzip": 3053,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -94,8 +94,8 @@
       "name": "node_modules/@streamparser/json/dist/mjs/tokenparser.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 219,
-      "gzip": 145,
+      "uncompressed": 213,
+      "gzip": 136,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -111,8 +111,8 @@
       "name": "node_modules/@streamparser/json/dist/mjs/utils/bufferedString.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 1626,
-      "gzip": 411,
+      "uncompressed": 1624,
+      "gzip": 413,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -135,8 +135,8 @@
       "name": "node_modules/@streamparser/json/dist/mjs/utils/types/stackElement.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 91,
-      "gzip": 92,
+      "uncompressed": 85,
+      "gzip": 86,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -152,8 +152,8 @@
       "name": "node_modules/@streamparser/json/dist/mjs/utils/types/tokenType.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 419,
-      "gzip": 216,
+      "uncompressed": 413,
+      "gzip": 202,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -169,8 +169,8 @@
       "name": "node_modules/@streamparser/json/dist/mjs/utils/utf-8.js",
       "type": "script",
       "format": "esm",
-      "uncompressed": 5105,
-      "gzip": 1095,
+      "uncompressed": 5099,
+      "gzip": 1084,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -186,8 +186,8 @@
       "name": "src/index.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 11064,
-      "gzip": 3507,
+      "uncompressed": 11058,
+      "gzip": 3498,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -203,8 +203,8 @@
       "name": "src/itemRecords.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 2043,
-      "gzip": 857,
+      "uncompressed": 2012,
+      "gzip": 849,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -220,8 +220,8 @@
       "name": "src/structureWalker.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 5217,
-      "gzip": 1769,
+      "uncompressed": 5185,
+      "gzip": 1771,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
     },
@@ -237,7 +237,7 @@
       "name": "src/textPosition.ts",
       "type": "script",
       "format": "esm",
-      "uncompressed": 1059,
+      "uncompressed": 1056,
       "gzip": 487,
       "brotli": 0,
       "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
