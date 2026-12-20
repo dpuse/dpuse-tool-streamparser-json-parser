@@ -1,6 +1,6 @@
 {
     "packages": [
-        "@dpuse/dpuse-shared@1.0.282",
+        "@dpuse/dpuse-shared@1.0.285",
         "@streamparser/json@0.0.26",
         "valibot@1.6.0"
     ],
