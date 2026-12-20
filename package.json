@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-tool-streamparser-json-parser",
-    "version": "1.0.16",
+    "version": "1.0.17",
     "private": false,
     "description": "Reads JSON and JSON Lines as a stream, and maps their structure for browsing and choosing tables.",
     "license": "MIT",
@@ -65,7 +65,7 @@
         "@streamparser/json": "^0.0.26"
     },
     "devDependencies": {
-        "@dpuse/dpuse-development": "^1.1.123",
+        "@dpuse/dpuse-development": "^1.1.125",
         "@dpuse/eslint-config-dpuse": "^1.1.112",
         "@types/node": "^26.6.12",
         "@types/trusted-types": "^2.0.7",
