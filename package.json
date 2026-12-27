@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-tool-streamparser-json-parser",
-    "version": "1.0.17",
+    "version": "1.0.18",
     "private": false,
     "description": "Reads JSON and JSON Lines as a stream, and maps their structure for browsing and choosing tables.",
     "license": "MIT",
@@ -47,7 +47,7 @@
     "allowScripts": {
         "fsevents@2.3.3": true,
         "esbuild@0.28.2": true,
-        "workerd@1.20261216.1": true
+        "workerd@1.20261217.1": true
     },
     "scripts": {
         "audit": "node -e \"import('@dpuse/dpuse-development').then(m => m.auditDependencies())\"",
@@ -61,12 +61,12 @@
         "test": "node -e \"import('@dpuse/dpuse-development').then(m => m.testProject())\""
     },
     "dependencies": {
-        "@dpuse/dpuse-shared": "^1.0.285",
+        "@dpuse/dpuse-shared": "^1.0.300",
         "@streamparser/json": "^0.0.26"
     },
     "devDependencies": {
-        "@dpuse/dpuse-development": "^1.1.125",
-        "@dpuse/dpuse-reader-shared": "^1.0.0",
+        "@dpuse/dpuse-development": "^1.1.131",
+        "@dpuse/dpuse-reader-shared": "^1.0.2",
         "@dpuse/eslint-config-dpuse": "^1.1.112",
         "@types/node": "^26.6.12",
         "@types/trusted-types": "^2.0.7",
@@ -75,9 +75,9 @@
         "prettier": "^3.10.3",
         "sonda": "^0.14.0",
         "typescript": "^6.0.3",
-        "vite": "^8.4.4",
+        "vite": "^8.4.6",
         "vite-plugin-dts": "^5.1.2",
         "vitest": "^5.1.2",
-        "wrangler": "^4.176.0"
+        "wrangler": "^4.177.0"
     }
 }
