@@ -2,13 +2,25 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // ── DPUse Framework
-import type { BuildStructureIndexOptions, ListStructureEntriesOptions, ParsedRecordsChunk, ParseStreamOptions } from '@dpuse/dpuse-shared';
-import type { ParsePreviewOptions, ParseStreamSummary, StructureIndex, StructureLocator, StructurePath } from '@dpuse/dpuse-shared';
+import { loadReaderShared } from '@dpuse/dpuse-shared';
+import type { AuditStreamOptions, BuildStructureIndexOptions, ListStructureEntriesOptions, ParsedRecordsChunk, ParseStreamOptions } from '@dpuse/dpuse-shared';
+import type { ParsePreviewOptions, ParseStreamSummary, StreamAudit, StructureIndex, StructureLocator, StructurePath, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { Tool } from '@/index';
 
+// ── Mocks ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// The shared reader library is loaded from the network. The package the tests install stands in for it.
+vi.mock('@dpuse/dpuse-shared', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@dpuse/dpuse-shared')>();
+    const loadReaderShared: typeof original.loadReaderShared = async () => await import('@dpuse/dpuse-reader-shared');
+    return { ...original, loadReaderShared: vi.fn(loadReaderShared) };
+});
+
 // ── Constants ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const TOOL_CONFIGS: ToolConfig[] = []; // Only handed to the shared reader library's loader, which these tests stand in for.
 
 // Two, three and four byte characters, escapes, empty containers and numbers JavaScript cannot hold exactly.
 const NESTED_JSON = `{"meta":{"title":"Ünïcødé 名前 😀 \\"q\\" \\\\ \\n \\u00e9","empty":{},"none":[],"flags":[true,false,null]},
@@ -203,7 +215,7 @@ describe('Tool', () => {
             });
 
             await expect(
-                new Tool().listStructureEntries(stream, {
+                new Tool(TOOL_CONFIGS).listStructureEntries(stream, {
                     abortSignal: new AbortController().signal,
                     dataFormatId: 'json',
                     entryCount: 100,
@@ -468,6 +480,47 @@ describe('Tool', () => {
         });
     });
 
+    describe('auditStream', () => {
+        it('audits the rows of the list at the path with the shared reader library, and hands back the audit with its summary', async () => {
+            const { recordCounts, streamAudit } = await readAudit(encode(NESTED_JSON), { structurePath: ['orders'] });
+
+            expect(loadReaderShared).toHaveBeenCalledWith(TOOL_CONFIGS);
+            expect(recordCounts.reduce((total, recordCount) => total + recordCount, 0)).toBe(3);
+            expect(streamAudit.leadingRecord).toEqual(['id', 'customer', 'total', 'items', 'address.city', 'note']); // The header, held back for the caller.
+            expect(streamAudit.summary).toMatchObject({ isComplete: true, recordCount: 3 });
+            expect(streamAudit.summary.auditDuration).toBeGreaterThanOrEqual(0); // Timed apart from the read, so the caller can count it as auditing.
+
+            const { columns, dataRecordCount } = streamAudit.complete({
+                countsLeadingRecord: false,
+                dateOrderId: 'dayFirst',
+                decimalSeparatorId: '.',
+                declaredColumnConfigs: undefined,
+                labels: ['id', 'customer', 'total', 'items', 'address.city', 'note']
+            });
+
+            expect(dataRecordCount).toBe(2);
+            expect(columns).toHaveLength(6);
+            expect(columns[1]).toMatchObject({ dataTypeId: 'string', validValueCount: 2 });
+        });
+
+        it('stops between items at the byte limit, as parseStream does, and audits the items before it', async () => {
+            const bytes = encode(constructOrdersJson());
+            const { summary } = await readParse(bytes, { byteLimit: 2000 });
+
+            const { streamAudit } = await readAudit(bytes, { byteLimit: 2000 });
+
+            expect(summary.isComplete).toBe(false);
+            expect(streamAudit.summary).toMatchObject(summary);
+        });
+
+        it('rejects with the signal’s reason when the operation is aborted before it starts reading', async () => {
+            const abortController = new AbortController();
+            abortController.abort(new Error('Stopped.'));
+
+            await expect(readAudit(encode('[{"a":1}]'), { abortSignal: abortController.signal })).rejects.toThrow('Stopped.');
+        });
+    });
+
     describe('parsePreview', () => {
         it('reads only UTF-8, as parseStream does, and says so for any other encoding', async () => {
             const result = await parsePreview('[{"a":1}]', { encodingId: 'windows-1252' });
@@ -585,7 +638,7 @@ function buildIndex(bytes: Uint8Array, overrides: Partial<BuildStructureIndexOpt
         onProgress: undefined,
         ...overrides
     };
-    return new Tool().buildStructureIndex(streamOf(bytes, chunkSize), options);
+    return new Tool(TOOL_CONFIGS).buildStructureIndex(streamOf(bytes, chunkSize), options);
 }
 
 // Lists a page, reading the bytes the locator names as a connector would. A missing locator starts at the top.
@@ -604,7 +657,7 @@ function listEntries(
         locator: overrides.locator ?? { endOffset: undefined, startOffset: 0, state: undefined }
     };
     const rangeBytes = bytes.subarray(0, options.locator.endOffset ?? bytes.length);
-    return new Tool().listStructureEntries(streamOf(rangeBytes, chunkSize, options.locator.startOffset, onPull), options);
+    return new Tool(TOOL_CONFIGS).listStructureEntries(streamOf(rangeBytes, chunkSize, options.locator.startOffset, onPull), options);
 }
 
 // Every page of a node, two entries at a time, each read from where the last one said the next starts.
@@ -638,7 +691,7 @@ async function readParse(
         valueDelimiterId: '',
         ...overrides
     };
-    const parsing = new Tool().parseStream(streamOf(bytes, chunkSize, 0, onPull), options);
+    const parsing = new Tool(TOOL_CONFIGS).parseStream(streamOf(bytes, chunkSize, 0, onPull), options);
     const chunks: ParsedRecordsChunk[] = [];
     let result = await parsing.next();
     while (result.done !== true) {
@@ -648,7 +701,28 @@ async function readParse(
     return { chunks, summary: result.value };
 }
 
+// Reads an audit through, keeping the number of records each chunk held and the audit it ends with.
+async function readAudit(bytes: Uint8Array, overrides: Partial<AuditStreamOptions>): Promise<{ recordCounts: number[]; streamAudit: StreamAudit }> {
+    const options: AuditStreamOptions = {
+        abortSignal: new AbortController().signal,
+        chunkSize: undefined,
+        dataFormatId: 'json',
+        encodingId: 'utf-8',
+        hasHeaders: true,
+        valueDelimiterId: '',
+        ...overrides
+    };
+    const auditing = new Tool(TOOL_CONFIGS).auditStream(streamOf(bytes), options);
+    const recordCounts: number[] = [];
+    let result = await auditing.next();
+    while (result.done !== true) {
+        recordCounts.push(result.value.recordCount);
+        result = await auditing.next();
+    }
+    return { recordCounts, streamAudit: result.value };
+}
+
 // The preview's text as the bytes the parser is given, in UTF-8 unless a test says otherwise.
 function parsePreview(text: string, overrides: Partial<ParsePreviewOptions>): ReturnType<Tool['parsePreview']> {
-    return new Tool().parsePreview(new TextEncoder().encode(text), { dataFormatId: 'json', encodingId: 'utf-8', isComplete: true, valueDelimiterIds: [], ...overrides });
+    return new Tool(TOOL_CONFIGS).parsePreview(new TextEncoder().encode(text), { dataFormatId: 'json', encodingId: 'utf-8', isComplete: true, valueDelimiterIds: [], ...overrides });
 }

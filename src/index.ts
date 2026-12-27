@@ -1,8 +1,9 @@
 // ── DPUse Framework
-import type { BuildStructureIndexOptions, DataFormatId, ListStructureEntriesOptions, ListStructureEntriesResult, ParsedRecord } from '@dpuse/dpuse-shared';
-import { constructIssueCollector, resolveDecoderId } from '@dpuse/dpuse-shared';
-import type { ParsedRecordsChunk, ParsePreviewOptions, ParsePreviewResult, ParseStreamOptions, ParseStreamSummary, SampleIssue } from '@dpuse/dpuse-shared';
-import type { StructuredParserInterface, StructureEntry, StructureIndex, StructureLocator, StructureNode, StructurePath } from '@dpuse/dpuse-shared';
+import type { AuditStreamOptions, BuildStructureIndexOptions, DataFormatId, ListStructureEntriesOptions, ListStructureEntriesResult } from '@dpuse/dpuse-shared';
+import { constructIssueCollector, loadReaderShared, resolveDecoderId } from '@dpuse/dpuse-shared';
+import type { ParsedRecord, ParsedRecordsChunk, ParsePreviewOptions, ParsePreviewResult, ParseStreamOptions, ParseStreamSummary } from '@dpuse/dpuse-shared';
+import type { SampleIssue, StreamAudit, StructuredParserInterface, StructureEntry, StructureIndex, StructureLocator, StructureNode } from '@dpuse/dpuse-shared';
+import type { StructurePath, ToolConfig } from '@dpuse/dpuse-shared';
 
 // ── Local Framework
 import { constructHeaderRecord, constructRecord, constructTableShape, createItemReader, flattenItem, type TableShape } from '@/itemRecords';
@@ -78,6 +79,12 @@ const STOP_READING = new Error('Reading stopped once enough was known.');
 // ── Tools ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 export class Tool implements StructuredParserInterface {
+    private readonly toolConfigs;
+
+    constructor(toolConfigs: ToolConfig[]) {
+        this.toolConfigs = toolConfigs;
+    }
+
     /**
      * Build structure index. Maps the lists and objects of the item, or of its start for a preview, with a locator for
      * each, so any of them can be read again on its own. Suggests the list to read as the table when there is only one.
@@ -307,6 +314,17 @@ export class Tool implements StructuredParserInterface {
         const parsedRecords: ParsedRecord[] = items.length === 0 ? [] : [constructHeaderRecord(shape), ...items.map((fields) => constructRecord(fields, shape).record)];
         const hasHeaders = items.length === 0 ? undefined : true; // Column names are taken from keys, so the first record is always a header.
         return Promise.resolve({ hasHeaders, issues, parsedRecords, recordDelimiterId: '\n', valueDelimiterId: undefined }); // Synchronous, but the interface allows a parser that is not.
+    }
+
+    /**
+     * Audit stream. Reads the records as 'parseStream' does and audits their values with the shared reader library,
+     * 'dpuse-reader-shared', so no record is handed over to be audited. Yields the number of records in each chunk
+     * once it is audited, and returns the audit for the caller to complete. The read stops between items at
+     * 'byteLimit' or when 'stopSignal' fires, as 'parseStream' does, and the audit is of the items read before then.
+     */
+    async *auditStream(stream: ReadableStream<Uint8Array>, options: AuditStreamOptions): AsyncGenerator<{ recordCount: number }, StreamAudit, undefined> {
+        const { auditParsedStream } = await loadReaderShared(this.toolConfigs);
+        return yield* auditParsedStream(this.parseStream(stream, options), options.hasHeaders);
     }
 }
 
