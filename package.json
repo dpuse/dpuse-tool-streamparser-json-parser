@@ -1,6 +1,6 @@
 {
     "name": "@dpuse/dpuse-tool-streamparser-json-parser",
-    "version": "1.0.18",
+    "version": "1.0.19",
     "private": false,
     "description": "Reads JSON and JSON Lines as a stream, and maps their structure for browsing and choosing tables.",
     "license": "MIT",
@@ -73,7 +73,7 @@
         "@vitest/coverage-v8": "^5.1.2",
         "eslint": "^10.17.0",
         "prettier": "^3.10.3",
-        "sonda": "^0.14.0",
+        "sonda": "^0.15.0",
         "typescript": "^6.0.3",
         "vite": "^8.4.6",
         "vite-plugin-dts": "^5.1.2",
