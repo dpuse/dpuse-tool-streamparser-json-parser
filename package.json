@@ -1,5 +1,5 @@
 {
-    "name": "@dpuse/dpuse-tool-streamparser-json-parser",
+    "name": "@dpuse/dpuse-tool-streamparser-json-reader",
     "version": "1.0.19",
     "private": false,
     "description": "Reads JSON and JSON Lines as a stream, and maps their structure for browsing and choosing tables.",
@@ -9,18 +9,18 @@
     "sideEffects": false,
     "homepage": "https://www.dpuse.app",
     "bugs": {
-        "url": "https://github.com/dpuse/dpuse-tool-streamparser-json-parser/issues"
+        "url": "https://github.com/dpuse/dpuse-tool-streamparser-json-reader/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/dpuse/dpuse-tool-streamparser-json-parser.git"
+        "url": "git+https://github.com/dpuse/dpuse-tool-streamparser-json-reader.git"
     },
-    "module": "./dist/dpuse-tool-streamparser-json-parser.es.js",
+    "module": "./dist/dpuse-tool-streamparser-json-reader.es.js",
     "types": "./dist/types/src/index.d.ts",
     "exports": {
         ".": {
             "types": "./dist/types/src/index.d.ts",
-            "import": "./dist/dpuse-tool-streamparser-json-parser.es.js"
+            "import": "./dist/dpuse-tool-streamparser-json-reader.es.js"
         }
     },
     "files": [

@@ -1,7 +1,7 @@
 {
-    "id": "dpuse-tool-streamparser-json-parser",
+    "id": "dpuse-tool-streamparser-json-reader",
     "label": {
-        "en": "Streamparser JSON Parser"
+        "en": "Streamparser JSON Reader"
     },
     "description": {
         "en": "Reads JSON and JSON Lines as a stream, with constant memory however large the item. Maps a JSON item's structure, so a list inside it can be chosen as a table, and lists one level of the structure at a time for browsing."

@@ -24,11 +24,11 @@
       "uncompressed": 7089,
       "gzip": 165,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "asset",
-      "name": "dist/dpuse-tool-streamparser-json-parser.es.js",
+      "name": "dist/dpuse-tool-streamparser-json-reader.es.js",
       "type": "script",
       "uncompressed": 72025,
       "gzip": 16587,
@@ -49,7 +49,7 @@
       "uncompressed": 24088,
       "gzip": 4643,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -80,7 +80,7 @@
       "uncompressed": 13699,
       "gzip": 3052,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -97,7 +97,7 @@
       "uncompressed": 285,
       "gzip": 192,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -114,7 +114,7 @@
       "uncompressed": 1672,
       "gzip": 456,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -138,7 +138,7 @@
       "uncompressed": 111,
       "gzip": 108,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -155,7 +155,7 @@
       "uncompressed": 473,
       "gzip": 252,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -172,7 +172,7 @@
       "uncompressed": 5157,
       "gzip": 1133,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -189,7 +189,7 @@
       "uncompressed": 11201,
       "gzip": 3506,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -206,7 +206,7 @@
       "uncompressed": 2019,
       "gzip": 839,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -223,7 +223,7 @@
       "uncompressed": 5159,
       "gzip": 1751,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     },
     {
       "kind": "filesystem",
@@ -240,13 +240,13 @@
       "uncompressed": 1072,
       "gzip": 489,
       "brotli": 0,
-      "parent": "dist/dpuse-tool-streamparser-json-parser.es.js"
+      "parent": "dist/dpuse-tool-streamparser-json-reader.es.js"
     }
   ],
   "connections": [
     {
       "kind": "entrypoint",
-      "source": "dist/dpuse-tool-streamparser-json-parser.es.js",
+      "source": "dist/dpuse-tool-streamparser-json-reader.es.js",
       "target": "src/index.ts",
       "original": null
     }
